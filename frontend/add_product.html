@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Add Product | Admin</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    body {
+      font-family: Inter, system-ui, sans-serif;
+      background: #0f172a;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    form {
+      background: #020617;
+      padding: 24px;
+      border-radius: 12px;
+      width: 360px;
+    }
+
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 12px;
+      border-radius: 6px;
+      border: none;
+    }
+
+    button {
+      background: #22c55e;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+<form id="productForm">
+  <h2>Add Product</h2>
+
+  <input type="text" name="p_id" placeholder="Product ID" required />
+  <input type="text" name="p_name" placeholder="Product Name" required />
+  <input type="text" name="category" placeholder="Category" required />
+  <input type="text" name="descp" placeholder="Description" required />
+  <input type="number" name="price" placeholder="Price" required />
+  <input type="number" name="quantity" placeholder="Quantity" required />
+
+  <input type="file" name="files" accept="image/*" multiple required />
+
+
+  <button type="submit">Add Product</button>
+</form>
+
+<script>
+  const form = document.getElementById("productForm");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const formData = new FormData(form);
+
+    try {
+      const res = await fetch("/admin/add_product", {
+        method: "POST",
+        body: formData
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        alert("✅ Product added successfully");
+        form.reset();
+      } else {
+        console.error(data);
+        alert("❌ Error adding product");
+      }
+
+    } catch (err) {
+      console.error(err);
+      alert("❌ Network error");
+    }
+  });
+</script>
+
+</body>
+</html>

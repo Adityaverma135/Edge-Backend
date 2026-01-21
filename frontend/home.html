@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home | EDGE</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Inter, system-ui, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #0c0c0c, #161616);
+      color: #fff;
+      min-height: 100vh;
+    }
+
+    .navbar {
+      padding: 24px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .nav-left {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .nav-left img {
+      width: 36px;
+    }
+
+    .nav-right {
+      display: flex;
+      gap: 28px;
+    }
+
+    .nav-right a {
+      color: rgba(255,255,255,0.85);
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 120px 48px;
+      max-width: 1100px;
+      margin: auto;
+    }
+
+    .hero h1 {
+      font-size: 42px;
+      margin-bottom: 20px;
+    }
+
+    .hero p {
+      max-width: 620px;
+      margin: 0 auto 32px;
+      opacity: 0.75;
+      line-height: 1.6;
+    }
+
+    .search-box {
+      max-width: 520px;
+      margin: auto;
+      display: flex;
+      gap: 10px;
+    }
+
+    .search-box input {
+      flex: 1;
+      padding: 14px;
+      border-radius: 12px;
+      border: none;
+    }
+
+    .search-box button {
+      padding: 14px 22px;
+      border-radius: 12px;
+      border: none;
+      background: white;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    footer {
+      border-top: 1px solid rgba(255,255,255,0.08);
+      text-align: center;
+      padding: 24px;
+      font-size: 13px;
+      opacity: 0.6;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="navbar">
+    <div class="nav-left">
+      <img src="/assets/logo.jpeg" alt="EDGE">
+      <h2>EDGE</h2>
+    </div>
+    <div class="nav-right">
+      <a href="/login">Login</a>
+      <a href="/signup">Signup</a>
+      <a href="/cart">🛒</a>
+    </div>
+  </div>
+
+  <section class="hero">
+    <h1>Don’t fit in.<br>Edge out.</h1>
+    <p>
+      A next-gen fashion & technology driven brand for creators and rebels.
+    </p>
+
+    <div class="search-box">
+      <input id="searchInput" placeholder="Search by category (hoodie, tshirt)">
+      <button onclick="goToSearch()">Search</button>
+    </div>
+  </section>
+
+  <footer>© 2025 EDGE</footer>
+
+<script>
+  function goToSearch() {
+    const query = document.getElementById("searchInput").value.trim();
+    if (!query) return;
+    const cleaned = query.trim().toLowerCase();
+    if (!cleaned) return;
+    window.location.href = `/search?query=${encodeURIComponent(cleaned)}`;
+  }
+</script>
+
+</body>
+</html>

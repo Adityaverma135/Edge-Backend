@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>EDGE – Checkout</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+  margin:0;
+  font-family:Inter,system-ui,sans-serif;
+  background:#0b0b0b;
+  color:#fff;
+}
+
+.header{
+  padding:24px 48px;
+  border-bottom:1px solid rgba(255,255,255,.1);
+}
+
+.container{
+  max-width:1200px;
+  margin:40px auto;
+  display:grid;
+  grid-template-columns:2fr 1fr;
+  gap:40px;
+}
+
+.card{
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:18px;
+  padding:24px;
+}
+
+h2{margin-bottom:20px}
+
+.field{
+  margin-bottom:14px;
+}
+
+.field label{
+  font-size:12px;
+  opacity:.7;
+  display:block;
+  margin-bottom:6px;
+}
+
+.field input,
+.field select{
+  width:100%;
+  padding:12px;
+  border-radius:12px;
+  border:none;
+  background:rgba(255,255,255,.08);
+  color:#fff;
+}
+
+input[readonly]{
+  opacity:.6;
+  cursor:not-allowed;
+}
+
+select option{
+  background:#0b0b0b;
+}
+
+.item{
+  display:flex;
+  gap:16px;
+  margin-bottom:16px;
+}
+
+.item img{
+  width:70px;
+  height:70px;
+  border-radius:12px;
+  object-fit:cover;
+}
+
+.summary-row{
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:10px;
+}
+
+.total{
+  font-size:18px;
+  font-weight:600;
+}
+
+.payment label{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:12px 0;
+}
+
+button{
+  width:100%;
+  padding:14px;
+  margin-top:20px;
+  border:none;
+  border-radius:14px;
+  background:#fff;
+  color:#000;
+  font-weight:600;
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  <h2>EDGE – Checkout</h2>
+</div>
+
+<div class="container">
+
+<!-- LEFT -->
+<div>
+  <div class="card">
+    <h2>Billing Details</h2>
+
+    <div class="field"><label>Name</label><input id="name" readonly></div>
+    <div class="field"><label>Email</label><input id="email" readonly></div>
+    <div class="field"><label>Phone</label><input id="phone" readonly></div>
+
+    <div class="field">
+      <label>Select Address</label>
+      <select id="address"></select>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:30px">
+    <h2>Order Items</h2>
+    <div id="items"></div>
+  </div>
+</div>
+
+<!-- RIGHT -->
+<div class="card">
+  <h2>Order Summary</h2>
+
+  <div class="summary-row">
+    <span>Subtotal</span>
+    <span id="subtotal">₹0</span>
+  </div>
+
+  <div class="summary-row">
+    <span>Shipping</span>
+    <span>₹99</span>
+  </div>
+
+  <div class="summary-row total">
+    <span>Total</span>
+    <span id="total">₹0</span>
+  </div>
+
+  <h3 style="margin-top:20px">Payment Method</h3>
+  <div class="payment">
+    <label><input type="radio" name="payment" value="cod" checked> Cash on Delivery</label>
+    <label><input type="radio" name="payment" value="online"> Online Payment</label>
+  </div>
+
+  <button onclick="placeOrder()">Place Order</button>
+</div>
+
+</div>
+
+<script>
+let subtotal = 0;
+
+/* LOAD PROFILE */
+async function loadProfile(){
+  const res = await fetch("/profile",{credentials:"include"});
+  const d = await res.json();
+
+  document.getElementById("name").value  = d.name || "";
+  document.getElementById("email").value = d.email || "";
+  document.getElementById("phone").value = d.phone || "";
+
+  const addressSelect = document.getElementById("address");
+  addressSelect.innerHTML = "";
+
+  [d.add1,d.add2,d.add3,d.add4,d.add5]
+    .filter(a => a && a.trim())
+    .forEach((addr,i)=>{
+      const opt = document.createElement("option");
+      opt.value = i+1;
+      opt.textContent = addr;
+      addressSelect.appendChild(opt);
+    });
+}
+
+/* LOAD ITEMS */
+async function loadItems(){
+  const res = await fetch("/check_out",{credentials:"include"});
+  const items = await res.json();
+
+  const box = document.getElementById("items");
+  box.innerHTML = "";
+  subtotal = 0;
+
+  items.forEach(i=>{
+    subtotal += i.price * i.quantity;
+    box.innerHTML += `
+      <div class="item">
+        <img src="${i.url}">
+        <div><strong>${i.name}</strong><br>₹${i.price} × ${i.quantity}</div>
+      </div>`;
+  });
+
+  document.getElementById("subtotal").innerText = "₹"+subtotal;
+  document.getElementById("total").innerText = "₹"+(subtotal+99);
+}
+
+/* PLACE ORDER (BACKEND REDIRECT SAFE) */
+async function placeOrder(){
+  const addressSelect = document.getElementById("address");
+
+  if(!addressSelect.value){
+    alert("Please select address");
+    return;
+  }
+
+  const payload = {
+    address: addressSelect.options[addressSelect.selectedIndex].text,
+    payment_mode: document.querySelector(
+      'input[name="payment"]:checked'
+    ).value
+  };
+
+  try{
+    const res = await fetch("/place_order", {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json();
+
+    // ❌ backend error
+    if(!res.ok){
+      alert(data.detail || "Order failed");
+      return;
+    }
+
+    // ✅ SUCCESS → REDIRECT
+    if(data.success === true){
+      window.location.href = "/orderconfirm";
+      return;
+    }
+
+    alert("Order failed");
+
+  }catch(err){
+    console.error(err);
+    alert("Something went wrong");
+  }
+}
+
+/* INIT */
+loadProfile();
+loadItems();
+</script>
+
+</body>
+</html>

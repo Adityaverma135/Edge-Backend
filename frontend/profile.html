@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Profile | EDGE</title>
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:Inter,system-ui,sans-serif;
+}
+
+body{
+  min-height:100vh;
+  background:linear-gradient(135deg,#0c0c0c,#161616);
+  color:#fff;
+}
+
+.navbar{
+  padding:24px 48px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+
+.nav-left{
+  display:flex;
+  gap:12px;
+  align-items:center;
+}
+
+.nav-left img{ width:36px }
+
+.nav-right a{
+  color:#fff;
+  text-decoration:none;
+  font-size:14px;
+}
+
+.profile-container{
+  max-width:560px;
+  margin:80px auto;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:18px;
+  padding:32px;
+}
+
+h1{
+  text-align:center;
+  margin-bottom:28px;
+}
+
+.field{ margin-bottom:18px }
+
+.field label{
+  display:block;
+  font-size:12px;
+  opacity:.7;
+  margin-bottom:6px;
+}
+
+.field input,
+.field select,
+.field textarea{
+  width:100%;
+  padding:12px;
+  border-radius:12px;
+  border:none;
+  background:rgba(255,255,255,.06);
+  color:#fff;
+}
+
+input[readonly]{
+  opacity:.7;
+  cursor:not-allowed;
+}
+
+textarea{
+  resize:none;
+  min-height:60px;
+}
+
+select option{
+  background:#1b1b1b;
+  color:#fff;
+}
+
+.save-btn{
+  margin-top:26px;
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:14px;
+  background:#fff;
+  color:#000;
+  font-weight:600;
+  cursor:pointer;
+}
+
+.save-btn:disabled{
+  opacity:.6;
+  cursor:not-allowed;
+}
+
+@media(max-width:600px){
+  .profile-container{ margin:40px 16px }
+}
+</style>
+</head>
+
+<body>
+
+<!-- NAV -->
+<div class="navbar">
+  <div class="nav-left">
+    <img src="/assets/logo.jpeg">
+    <h2>EDGE</h2>
+  </div>
+  <div class="nav-right">
+    <a href="/">Home</a>
+  </div>
+</div>
+
+<!-- PROFILE -->
+<div class="profile-container">
+<h1>Your Profile</h1>
+
+<div class="field"><label>Name</label><input id="name" readonly></div>
+
+<div class="field">
+<label>Gender</label>
+<select id="gender">
+<option value="">Select gender</option>
+<option value="male">Male</option>
+<option value="female">Female</option>
+<option value="other">Other</option>
+<option value="na">Prefer not to say</option>
+</select>
+</div>
+
+<div class="field"><label>Phone</label><input id="phone" maxlength="10"></div>
+<div class="field"><label>Email</label><input id="email" readonly></div>
+
+<div class="field"><label>Address 1</label><textarea id="address_1"></textarea></div>
+<div class="field"><label>Address 2</label><textarea id="address_2"></textarea></div>
+<div class="field"><label>Address 3</label><textarea id="address_3"></textarea></div>
+<div class="field"><label>Address 4</label><textarea id="address_4"></textarea></div>
+<div class="field"><label>Address 5</label><textarea id="address_5"></textarea></div>
+
+<button class="save-btn" onclick="saveProfile()">Save Profile</button>
+</div>
+
+<script>
+/* ================= AUTH FETCH (REFRESH LOGIC) ================= */
+
+let refreshing = false;
+let queue = [];
+
+async function authFetch(url, options = {}) {
+  let res = await fetch(url, { ...options, credentials:"include" });
+
+  if (res.status !== 401) return res;
+
+  if (!refreshing) {
+    refreshing = true;
+    const refreshRes = await fetch("/auth/refresh", {
+      method: "POST",
+      credentials: "include"
+    });
+    refreshing = false;
+
+    if (!refreshRes.ok) {
+      window.location.href = "/login";
+      return;
+    }
+
+    queue.forEach(cb => cb());
+    queue = [];
+  }
+
+  return new Promise(resolve => {
+    queue.push(async () => {
+      resolve(await fetch(url, { ...options, credentials:"include" }));
+    });
+  });
+}
+
+/* ================= LOAD PROFILE ================= */
+
+async function loadProfile(){
+  try{
+    const res = await authFetch("/profile");
+    if(!res || !res.ok) throw new Error();
+
+    const d = await res.json();
+
+    document.getElementById("name").value   = d.name || "";
+    document.getElementById("email").value  = d.email || "";
+    document.getElementById("phone").value  = d.phone || "";
+    document.getElementById("gender").value = d.gender || "";
+
+    document.getElementById("address_1").value = d.add1 || "";
+    document.getElementById("address_2").value = d.add2 || "";
+    document.getElementById("address_3").value = d.add3 || "";
+    document.getElementById("address_4").value = d.add4 || "";
+    document.getElementById("address_5").value = d.add5 || "";
+    
+  }catch (err) {
+  
+  const refreshRes = await fetch("/auth/refresh", {
+    method: "POST",
+    credentials: "include"
+  });
+
+  if (!refreshRes.ok) {
+    alert("Session expired. Please login again.");
+    //window.location.href = "/login";
+    return;
+  }
+
+  // retry after refresh
+  await loadProfile();
+}
+finally {
+  btn.disabled = false;
+  btn.innerText = "Save Profile";
+}
+}
+
+/* ================= SAVE PROFILE ================= */
+
+async function saveProfile(){
+  if(!gender.value){
+    alert("Select gender");
+    return;
+  }
+
+  if(phone.value && phone.value.length !== 10){
+    alert("Enter valid phone number");
+    return;
+  }
+
+  const fd = new FormData();
+  fd.append("phone", phone.value);
+  fd.append("gender", gender.value);
+  fd.append("add1", address_1.value);
+  fd.append("add2", address_2.value);
+  fd.append("add3", address_3.value);
+  fd.append("add4", address_4.value);
+  fd.append("add5", address_5.value);
+
+  const btn = document.querySelector(".save-btn");
+  btn.disabled = true;
+  btn.innerText = "Saving...";
+
+  try{
+    const res = await authFetch("/api/profile", {
+      method:"POST",
+      body:fd
+    });
+
+    if(!res || !res.ok) throw new Error();
+    alert("Profile saved ✅");
+
+  }catch (err) {
+  
+  const refreshRes = await fetch("/auth/refresh", {
+    method: "POST",
+    credentials: "include"
+  });
+
+  if (!refreshRes.ok) {
+    alert("Session expired. Please login again.");
+    //window.location.href = "/login";
+    return;
+  }
+
+  // retry after refresh
+  await loadProfile();
+}
+finally {
+  btn.disabled = false;
+  btn.innerText = "Save Profile";
+}
+}
+
+/* INIT */
+loadProfile();
+</script>
+
+</body>
+</html>

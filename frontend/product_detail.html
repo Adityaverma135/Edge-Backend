@@ -1,0 +1,269 @@
+\<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Product Detail</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+  margin:0;
+  font-family: Inter, system-ui, sans-serif;
+  background:#fff;
+  color:#111;
+}
+
+.container{
+  max-width:1200px;
+  margin:auto;
+  padding:20px;
+}
+
+/* breadcrumb */
+.breadcrumb{
+  font-size:14px;
+  color:#777;
+  margin-bottom:20px;
+}
+
+/* layout */
+.product{
+  display:grid;
+  grid-template-columns:1.2fr 1fr;
+  gap:40px;
+}
+
+/* images */
+.gallery{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+
+.gallery img{
+  width:100%;
+  height:360px;
+  object-fit:cover;
+  border-radius:10px;
+}
+
+/* right */
+.details h1{
+  font-size:28px;
+  margin-bottom:6px;
+}
+
+.category{
+  color:#777;
+  margin-bottom:16px;
+}
+
+.price{
+  font-size:26px;
+  font-weight:700;
+  margin-bottom:4px;
+}
+
+.tax{
+  font-size:14px;
+  color:#777;
+  margin-bottom:20px;
+}
+
+/* size */
+.sizes{
+  display:flex;
+  gap:10px;
+  margin:12px 0 24px;
+}
+
+.sizes button{
+  padding:10px 16px;
+  border-radius:6px;
+  border:1px solid #ccc;
+  background:#fff;
+  cursor:pointer;
+}
+
+.sizes button.active{
+  border:2px solid #008080;
+  color:#008080;
+  font-weight:600;
+}
+
+/* qty */
+.qty{
+  margin-bottom:24px;
+}
+
+.qty select{
+  padding:8px 12px;
+}
+
+/* actions */
+.actions{
+  display:flex;
+  gap:12px;
+  margin-bottom:28px;
+}
+
+.add-cart{
+  flex:1;
+  background:#f44336;
+  color:#fff;
+  border:none;
+  padding:14px;
+  font-size:16px;
+  border-radius:6px;
+  cursor:pointer;
+}
+
+.wishlist{
+  flex:1;
+  background:#fff;
+  border:1px solid #008080;
+  color:#008080;
+  padding:14px;
+  font-size:16px;
+  border-radius:6px;
+  cursor:pointer;
+}
+
+/* delivery */
+.delivery{
+  border-top:1px solid #eee;
+  padding-top:16px;
+}
+
+.delivery input{
+  padding:10px;
+  width:160px;
+}
+
+@media(max-width:900px){
+  .product{
+    grid-template-columns:1fr;
+  }
+  .gallery img{
+    height:280px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="breadcrumb">
+    Home / Products / <span id="crumbName">Loading...</span>
+  </div>
+
+  <div class="product">
+
+    <!-- LEFT -->
+    <div class="gallery" id="gallery"></div>
+
+    <!-- RIGHT -->
+    <div class="details">
+      <h1 id="name"></h1>
+      <div class="category" id="category"></div>
+
+      <div class="price" id="price"></div>
+      <div class="tax">Price incl. of all taxes</div>
+
+      <strong>Select Size</strong>
+      <div class="sizes" id="sizes"></div>
+
+      <div class="qty">
+        Quantity:
+        <select id="qty">
+          <option>1</option>
+          <option>2</option>
+          <option>3</option>
+        </select>
+      </div>
+
+      <div class="actions">
+        <button class="add-cart" onclick="addToCart()">ADD TO CART</button>
+        <button class="wishlist" onclick="addToWishlist()">♡ WISHLIST</button>
+      </div>
+
+      <div class="delivery">
+        <strong>Delivery Details</strong><br><br>
+        <input type="text" placeholder="Enter Pincode">
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ===== GET PRODUCT ID ===== */
+const params = new URLSearchParams(window.location.search);
+const productId = params.get("id");
+
+let selectedSize = null;
+
+/* ===== LOAD PRODUCT FROM BACKEND ===== */
+async function loadProduct() {
+  try {
+    const res = await fetch(`/product/${productId}`);
+    if (!res.ok) throw new Error("Not found");
+
+    const p = await res.json();
+    console.log("PRODUCT:", p);
+
+    document.getElementById("name").innerText = p.name;
+    document.getElementById("crumbName").innerText = p.name;
+    document.getElementById("category").innerText = p.category;
+    document.getElementById("price").innerText = "₹ " + p.price;
+
+    /* images */
+    const gallery = document.getElementById("gallery");
+    gallery.innerHTML = "";
+    p.images.forEach(img => {
+      const i = document.createElement("img");
+      i.src = img;
+      gallery.appendChild(i);
+    });
+
+    /* sizes (static for now) */
+    const sizes = ["XS","S","M","L","XL","XXL"];
+    const sizeDiv = document.getElementById("sizes");
+    sizes.forEach(size=>{
+      const btn = document.createElement("button");
+      btn.innerText = size;
+      btn.onclick = ()=>{
+        document.querySelectorAll(".sizes button")
+          .forEach(b=>b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedSize = size;
+      };
+      sizeDiv.appendChild(btn);
+    });
+
+  } catch (err) {
+    alert("Product not found");
+    console.error(err);
+  }
+}
+
+/* ===== ACTIONS ===== */
+function addToCart(){
+  if(!selectedSize){
+    alert("Select size first");
+    return;
+  }
+  alert(`Added to cart | Size: ${selectedSize} | Qty: ${document.getElementById("qty").value}`);
+}
+
+function addToWishlist(){
+  alert("Added to wishlist ❤️");
+}
+
+loadProduct();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Search Results</title>
+
+<style>
+body{
+  margin:0;
+  padding:32px;
+  background:#0b0b0b;
+  color:#fff;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.back{
+  cursor:pointer;
+  margin-bottom:24px;
+  display:inline-block;
+}
+
+h1{
+  margin-bottom:24px;
+}
+
+/* GRID */
+.results{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));
+  gap:24px;
+}
+
+/* CARD */
+.card{
+  background:linear-gradient(180deg,#1a1a1a,#111);
+  border-radius:18px;
+  padding:14px;
+  display:flex;
+  flex-direction:column;
+  cursor:pointer;
+  transition:.2s;
+}
+
+.card:hover{
+  transform:translateY(-4px);
+}
+
+/* IMAGE */
+.card img{
+  width:100%;
+  height:300px;
+  object-fit:cover;
+  border-radius:14px;
+  margin-bottom:12px;
+}
+
+/* INFO */
+.name{
+  font-size:18px;
+  font-weight:600;
+}
+
+.price{
+  margin:8px 0 14px;
+  font-size:16px;
+}
+
+/* BUTTON */
+.add-btn{
+  margin-top:auto;
+  background:#fff;
+  color:#000;
+  border:none;
+  padding:12px;
+  border-radius:999px;
+  font-weight:600;
+  cursor:pointer;
+}
+
+.add-btn:disabled{
+  opacity:.6;
+  cursor:not-allowed;
+}
+</style>
+</head>
+
+<body>
+
+<div class="back" onclick="history.back()">← Back</div>
+
+<h1 id="title"></h1>
+
+<div class="results" id="results"></div>
+
+<script>
+/* ===== READ QUERY ===== */
+const params = new URLSearchParams(window.location.search);
+const query = params.get("query");
+
+const resultsDiv = document.getElementById("results");
+const title = document.getElementById("title");
+
+if(!query){
+  title.innerText = "No search query";
+  throw new Error("Query missing");
+}
+
+title.innerText = `Results for "${query}"`;
+
+/* ===== LOAD PRODUCTS ===== */
+async function loadProducts(){
+  try{
+    const res = await fetch(`/search_q=${query}`);
+    const data = await res.json();
+
+    console.log("SEARCH DATA:", data);
+
+    if(!Array.isArray(data) || !data.length){
+      resultsDiv.innerHTML = "<p>No products found.</p>";
+      return;
+    }
+
+    data.forEach(p=>{
+      const card = document.createElement("div");
+      card.className = "card";
+
+      // CARD CLICK → PRODUCT PAGE
+      card.onclick = () => {
+        window.location.href = `/go/product/${p.product_id}`;
+      };
+
+      const imageSrc = p.image || "";
+
+      card.innerHTML = `
+        <img src="${imageSrc}" alt="${p.name}">
+        <div class="name">${p.name}</div>
+        <div class="price">₹${p.price}</div>
+        <button class="add-btn">Add to Cart</button>
+      `;
+
+      // ADD TO CART BUTTON (STOP PAGE NAV)
+      const btn = card.querySelector(".add-btn");
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        addToCart(p.id, btn);
+      };
+
+      resultsDiv.appendChild(card);
+    });
+
+  }catch(err){
+    console.error(err);
+    resultsDiv.innerHTML = "<p>Error loading products.</p>";
+  }
+}
+
+/* ===== ADD TO CART ===== */
+async function addToCart(productId, btn){
+  btn.disabled = true;
+  btn.innerText = "Adding...";
+
+  try{
+    const res = await fetch("/cart/add",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json"
+      },
+      credentials:"include",
+      body:JSON.stringify({
+        product_id:productId,
+        quantity:1
+      })
+    });
+
+    if(!res.ok) throw new Error("Failed");
+
+    btn.innerText = "Added ✓";
+
+  }catch(err){
+    console.error(err);
+    btn.innerText = "Error";
+    btn.disabled = false;
+  }
+}
+
+loadProducts();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Email Verification | EDGE</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0c0c0c, #161616);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-family: Inter, sans-serif;
+    }
+
+    .box {
+      background: rgba(255,255,255,0.05);
+      border-radius: 20px;
+      padding: 42px;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+    }
+
+    h2 {
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    p {
+      font-size: 14px;
+      color: #d1d1d1;
+      margin-bottom: 24px;
+    }
+
+    input {
+      width: 100%;
+      padding: 16px;
+      border-radius: 14px;
+      border: none;
+      background: #0e0e0e;
+      color: #ffffff;
+      margin-bottom: 22px;
+      font-size: 20px;
+      letter-spacing: 6px;
+      text-align: center;
+      outline: none;
+    }
+
+    .verify-btn {
+      width: 100%;
+      padding: 16px;
+      border-radius: 16px;
+      border: none;
+      background: #ffffff;
+      color: #000000;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .helper-text {
+      margin-top: 18px;
+      font-size: 13px;
+      color: #bdbdbd;
+    }
+
+    .resend-btn {
+      margin-top: 10px;
+      background: none;
+      border: none;
+      color: #ffffff;
+      font-size: 14px;
+      cursor: pointer;
+      opacity: 0.6;
+    }
+
+    .resend-btn:hover:not(:disabled) {
+      opacity: 1;
+      text-decoration: underline;
+    }
+
+    .resend-btn:disabled {
+      opacity: 0.5;     /* visible but disabled */
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin-top: 14px;
+      font-size: 14px;
+    }
+
+    .success { color: #4ade80; }
+    .error { color: #f87171; }
+  </style>
+</head>
+<body>
+
+  <div class="box">
+    <h2>Verify Email</h2>
+    <p>Enter the 6-digit OTP sent to your email</p>
+
+    <form id="otpForm">
+      <input
+        name="otp"
+        maxlength="6"
+        placeholder="______"
+        inputmode="numeric"
+        required
+      >
+      <button type="submit" class="verify-btn">Verify</button>
+    </form>
+
+    <div class="helper-text">Didn’t receive the OTP?</div>
+
+    <!-- ✅ RESEND BUTTON (ALWAYS VISIBLE) -->
+    <button id="resendBtn" class="resend-btn" disabled>
+      Resend OTP in <span id="timer">30</span>s
+    </button>
+
+    <div id="status" class="status"></div>
+  </div>
+
+  <script>
+    const statusEl = document.getElementById("status");
+    const resendBtn = document.getElementById("resendBtn");
+    const timerEl = document.getElementById("timer");
+
+    let countdown = 30;
+    let interval = null;
+
+    function startTimer() {
+      resendBtn.disabled = true;
+      timerEl.textContent = countdown;
+
+      interval = setInterval(() => {
+        countdown--;
+        timerEl.textContent = countdown;
+
+        if (countdown <= 0) {
+          clearInterval(interval);
+          resendBtn.disabled = false;
+          resendBtn.textContent = "Resend OTP";
+        }
+      }, 1000);
+    }
+
+    startTimer();
+
+    // VERIFY OTP
+    document.getElementById("otpForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      statusEl.textContent = "Verifying...";
+      statusEl.className = "status";
+
+      const formData = new FormData(e.target);
+
+      try {
+        const res = await fetch("/signup/verify", {
+          method: "POST",
+          body: formData,
+          credentials: "include"
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+          statusEl.textContent = "Email verified! Redirecting...";
+          statusEl.className = "status success";
+          setTimeout(() => window.location.href = "/login", 1500);
+        } else {
+          statusEl.textContent = data.error || "Invalid OTP";
+          statusEl.className = "status error";
+        }
+      } catch {
+        statusEl.textContent = "Server error";
+        statusEl.className = "status error";
+      }
+    });
+
+    // RESEND OTP
+    resendBtn.addEventListener("click", async () => {
+      statusEl.textContent = "Resending OTP...";
+      statusEl.className = "status";
+
+      try {
+        const res = await fetch("/signup/resend-otp", {
+          method: "POST",
+          credentials: "include"
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+          statusEl.textContent = "OTP sent again!";
+          statusEl.className = "status success";
+
+          countdown = 30;
+          resendBtn.textContent = `Resend OTP in ${countdown}s`;
+          startTimer();
+        } else {
+          statusEl.textContent = data.error || "Failed to resend OTP";
+          statusEl.className = "status error";
+        }
+      } catch {
+        statusEl.textContent = "Server error";
+        statusEl.className = "status error";
+      }
+    });
+  </script>
+
+</body>
+</html>

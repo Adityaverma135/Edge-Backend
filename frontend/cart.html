@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cart | EDGE</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Inter, system-ui, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0c0c0c, #161616);
+      color: #fff;
+    }
+
+    .navbar {
+      padding: 24px 48px;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .nav-left {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .nav-left img {
+      width: 36px;
+    }
+
+    .cart-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 80px 48px;
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 40px;
+    }
+
+    h1 {
+      margin-bottom: 24px;
+    }
+
+    .cart-items {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .cart-item {
+      display: flex;
+      gap: 20px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px;
+      padding: 20px;
+      align-items: center;
+    }
+
+    .cart-item img {
+      width: 96px;
+      height: 96px;
+      border-radius: 14px;
+      object-fit: cover;
+    }
+
+    .item-details {
+      flex: 1;
+    }
+
+    .price {
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    .summary {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px;
+      padding: 28px;
+      height: fit-content;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .summary-row.total {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .checkout-btn {
+      margin-top: 28px;
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: none;
+      background: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .empty {
+      opacity: 0.7;
+    }
+
+    @media (max-width: 800px) {
+      .cart-container {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<div class="navbar">
+  <div class="nav-left">
+    <img src="/assets/logo.jpeg">
+    <h2>EDGE</h2>
+  </div>
+</div>
+
+<!-- Cart -->
+<div class="cart-container">
+
+  <!-- Cart Items -->
+  <div>
+    <h1>Your Cart</h1>
+    <div class="cart-items" id="cartItems">
+      <p class="empty">Your cart is empty.</p>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary">
+    <h2>Order Summary</h2>
+
+    <div class="summary-row">
+      <span>Subtotal</span>
+      <span id="subtotal">₹0</span>
+    </div>
+
+    <div class="summary-row">
+      <span>Shipping</span>
+      <span>₹99</span>
+    </div>
+
+    <div class="summary-row total">
+      <span>Total</span>
+      <span id="total">₹99</span>
+    </div>
+
+    <button class="checkout-btn">Proceed to Checkout</button>
+  </div>
+
+</div>
+
+<script>
+  async function loadCart() {
+    const container = document.getElementById("cartItems");
+    const subtotalEl = document.getElementById("subtotal");
+    const totalEl = document.getElementById("total");
+
+    try {
+      const res = await fetch("/api/cart");
+      const items = await res.json();
+
+      if (!items.length) {
+        return;
+      }
+
+      container.innerHTML = "";
+      let subtotal = 0;
+
+      items.forEach(item => {
+        subtotal += item.price * item.quantity;
+
+        const div = document.createElement("div");
+        div.className = "cart-item";
+
+        div.innerHTML = `
+          <img src="${item.img_url}">
+          <div class="item-details">
+            <h3>${item.name}</h3>
+            <div class="price">₹${item.price} × ${item.quantity}</div>
+          </div>
+        `;
+
+        container.appendChild(div);
+      });
+
+      subtotalEl.innerText = `₹${subtotal}`;
+      totalEl.innerText = `₹${subtotal + 99}`;
+
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  loadCart();
+</script>
+
+</body>
+</html>
